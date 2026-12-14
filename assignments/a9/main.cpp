@@ -80,7 +80,7 @@ public:
         //// Here we declared three default lights for you. Feel free to add/delete/change them at your will.
 
         // The sun is really far away
-        opengl_window->Add_Light(Vector3f(0, 100, 0), Vector3f(0.2, 0.2, 0.2), Vector3f(1, 1, 1), Vector3f(0.5, 0.5, 0.5)); 
+        opengl_window->Add_Light(Vector3f(0, 1000, 0), Vector3f(0.2, 0.2, 0.2), Vector3f(1, 1, 1), Vector3f(0.5, 0.5, 0.5)); 
         //opengl_window->Add_Light(Vector3f(0, 0, -5), Vector3f(0.1, 0.1, 0.1), Vector3f(0.9, 0.9, 0.9), Vector3f(0.5, 0.5, 0.5));
         //opengl_window->Add_Light(Vector3f(-5, 1, 3), Vector3f(0.1, 0.1, 0.1), Vector3f(0.9, 0.9, 0.9), Vector3f(0.5, 0.5, 0.5));
 
@@ -205,15 +205,15 @@ public:
                 0, 0, 20, 0,
                 0, 0, 0, 1;
             t << 1, 0, 0, -50,
-                 0, 1, 0, -1,
+                 0, 1, 0, -3,
                  0, 0, 1, 50,
                  0, 0, 0, 1;
             terrain->Set_Model_Matrix(t * s * r);
 
             //// set object's material
             terrain->Set_Ka(Vector3f(0.1f, 0.1f, 0.1f));
-            terrain->Set_Kd(Vector3f(0.7f, 0.7f, 0.7f));
-            terrain->Set_Ks(Vector3f(1, 1, 1));
+            terrain->Set_Kd(Vector3f(0.9f, 0.9f, 0.9f));
+            terrain->Set_Ks(Vector3f(.01, .01, .01));
             terrain->Set_Shininess(128.f);
 
             //// bind shader to object (we do not bind texture for this object because we create noise for texture)

@@ -44,11 +44,9 @@ uniform float shininess;    /* object material shininess */
 
 vec2 hash2(vec2 v)
 {
-	vec2 rand = vec2(0,0);
-	
-	rand  = 50.0 * 1.05 * fract(v * 0.3183099 + vec2(0.71, 0.113));
-    rand = -1.0 + 2 * 1.05 * fract(rand.x * rand.y * (rand.x + rand.y) * rand);
-	return rand;
+	const vec2 k = vec2(0.3183099, 0.3678794);
+    v = v * k + k.yx;
+    return -1.0 + 2.0 * fract(16.0 * k * fract(v.x * v.y * (v.x + v.y)));
 }
 
 float perlin_noise(vec2 v) 
@@ -76,9 +74,13 @@ float noiseOctave(vec2 v, int num)
 
 float height(vec2 v){
     float h = 0;
-	h = 0.2 * noiseOctave(v, 2);
-	if(h<0) h *= .5;
-	return h * 2.;
+	// Your implementation starts here
+    // Height increases away from center (2.5), low octave for rolling hills
+	float d = length(v - vec2(2.5, 2.5));
+    float amp = mix(0.05, 0.7, smoothstep(0.01, 3.0, d));
+    h = noiseOctave(v * 0.6, 1);
+	h = h * 0.5 + 0.5;
+    return amp * h;
 }
 
 vec3 compute_normal(vec2 v, float d)
