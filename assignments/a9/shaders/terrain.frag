@@ -1,3 +1,4 @@
+// Changing to rolling hills for frutiger
 #version 330 core
 
 layout (std140) uniform camera
@@ -75,7 +76,7 @@ float noiseOctave(vec2 v, int num)
 
 float height(vec2 v){
     float h = 0;
-	h = 0.75 * noiseOctave(v, 10);
+	h = 0.2 * noiseOctave(v, 2);
 	if(h<0) h *= .5;
 	return h * 2.;
 }
@@ -119,7 +120,7 @@ vec3 shading_terrain(vec3 pos) {
 
 	float h = pos.z + .8;
 	h = clamp(h, 0.0, 1.0);
-	vec3 emissiveColor = mix(vec3(.4,.6,.2), vec3(.4,.3,.2), h);
+	vec3 emissiveColor = mix(vec3(.4,.9,.2), vec3(.4,.8,.2), h);
 
 	return color * emissiveColor;
 }

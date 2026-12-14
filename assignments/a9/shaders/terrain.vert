@@ -16,7 +16,7 @@ vec2 hash2(vec2 v)
 	// Your implementation starts here
 
 	// example hash function
-    rand = 50.0 * 1.05 * fract(v * 0.3183099 + vec2(0.71, 0.113));
+    rand = 70.0 * 1.05 * fract(v * 0.3183099 + vec2(0.71, 0.113));
     rand = -1.0 + 2 * 1.05 * fract(rand.x * rand.y * (rand.x + rand.y) * rand);
 
 	// Your implementation ends here
@@ -54,7 +54,7 @@ float height(vec2 v)
 {
     float h = 0;
 	// Your implementation starts here
-    h = 0.75 * noiseOctave(v, 10);
+    h = 0.2 * noiseOctave(v, 2);
     if(h < 0)
         h *= .5;
 	// Your implementation ends here
