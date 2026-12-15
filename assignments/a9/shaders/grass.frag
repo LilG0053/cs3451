@@ -69,5 +69,5 @@ void main()
     vec3 ambient = ka * lt[0].amb.rgb;
     vec3 diffuse = kd * lt[0].dif.rgb * max(dot(n, l), 0.0);
 
-    frag_color = vec4(tex_color.rgb * (ambient + diffuse), 1.0) + vec4(0.2, 0.2, 0., 0.); // Lightening term here
+    frag_color = vec4(tex_color.rgb * (ambient + diffuse), 1.0) + vec4(0.18, 0.1, 0., 0.); // Lightening term here
 }

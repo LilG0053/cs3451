@@ -50,6 +50,7 @@ public:
 
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/basic.frag", "basic");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/environment.frag", "environment");
+        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/glass.frag", "glass");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/stars.vert", "shaders/stars.frag", "stars");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/alphablend.frag", "blend");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/billboard.vert", "shaders/alphablend.frag", "billboard");
@@ -85,8 +86,10 @@ public:
         //// You can also create your own lights by directly declaring them in a shader without using Add_Light().
         //// Here we declared three default lights for you. Feel free to add/delete/change them at your will.
 
-        // The sun is really far away
-        opengl_window->Add_Light(Vector3f(0, 1000, 250), Vector3f(0.2, 0.2, 0.2), Vector3f(1, 1, 1), Vector3f(0.5, 0.5, 0.5)); 
+        // The sun: ~70 units away and ~26 degrees above the horizon, up-left behind the
+        // starting camera (0, 0, 10). Vertical glass only shows a highlight when it reflects
+        // the sun toward the viewer, which a nearly overhead sun can never do.
+        opengl_window->Add_Light(Vector3f(-10, 50, 25), Vector3f(0.2, 0.2, 0.2), Vector3f(1, 1, 1), Vector3f(0.8, 0.8, 0.8));
         //opengl_window->Add_Light(Vector3f(0, 0, -5), Vector3f(0.1, 0.1, 0.1), Vector3f(0.9, 0.9, 0.9), Vector3f(0.5, 0.5, 0.5));
         //opengl_window->Add_Light(Vector3f(-5, 1, 3), Vector3f(0.1, 0.1, 0.1), Vector3f(0.9, 0.9, 0.9), Vector3f(0.5, 0.5, 0.5));
 
@@ -236,7 +239,44 @@ public:
                 grass->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("grass"));
                 grass->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("grass"));
             }
-                
+
+        }
+
+        //// Glass building
+        {
+            //// Far background skyline: scale 1/3 makes it ~35 tall, ~16 wide (x), ~11 deep (z).
+            //// The model's origin is a corner (x 0..48, z -34..0 before scaling), so
+            //// x = -8 centers it left-right and z = -180 puts it at z -191..-180, far past
+            //// the terrain's back edge (z = -50), straight ahead of the starting camera.
+            //// The hills at the terrain's back edge hide the bottom of it. The base is raised to
+            //// y = 5 (floating, but hidden behind the hills) so most of the building shows.
+            //// If a gap shows under it, lower this; if too little shows, raise it.
+            //// Needs the far clip plane raised (see Toggle_Next_Frame): its far top corner
+            //// is ~205 units from the camera.
+            const float scale = 1.0f / 3.0f;
+            Matrix4f building_t;
+            building_t << scale, 0, 0, -8,
+                          0, scale, 0, 5,
+                          0, 0, scale, -180,
+                          0, 0, 0, 1;
+
+            //// frame: structure, trim and bas
+            auto frame = Add_Obj_Mesh_Object("obj/glass_building_frame.obj");
+            frame->Set_Model_Matrix(building_t);
+            frame->Set_Ka(Vector3f(0.1, 0.1, 0.1));
+            frame->Set_Kd(Vector3f(0.7, 0.7, 0.72));
+            frame->Set_Ks(Vector3f(0.3, 0.3, 0.3));
+            frame->Set_Shininess(16);
+            frame->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("basic"));
+
+            //// glass: window panes
+            auto glass = Add_Obj_Mesh_Object("obj/glass_building_glass.obj");
+            glass->Set_Model_Matrix(building_t);
+            glass->Set_Ka(Vector3f(0.15, 0.28, 0.42));   // pane color = ka + 0.35 * kd in glass.frag
+            glass->Set_Kd(Vector3f(0.5, 0.6, 0.9));
+            glass->Set_Ks(Vector3f(0.1, 0.1, 0.1));     // no sun glint (glass.frag scales it by ks)
+            glass->Set_Shininess(512);
+            glass->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("glass"));   // reflects the skybox
         }
 
         //// Here we show an example of adding a transparent object with alpha blending
@@ -464,7 +504,12 @@ public:
 
         if (skybox){
             skybox->setTime(GLfloat(clock() - startTime) / CLOCKS_PER_SEC);
-        }   
+        }
+
+        //// See far enough for the distant building. The framework sets the far clip
+        //// plane to 10 x camera distance (100 by default) and resets it on every zoom,
+        //// so override it each frame. Only a9 is affected (src/ is shared).
+        opengl_window->farclip = 1000.f;
 
         OpenGLViewer::Toggle_Next_Frame();
     }

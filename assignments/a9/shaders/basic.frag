@@ -41,23 +41,45 @@ uniform vec3 ka;            /* object material ambient */
 uniform vec3 kd;            /* object material diffuse */
 uniform vec3 ks;            /* object material specular */
 uniform float shininess;    /* object material shininess */
-
-uniform sampler2D tex_color;   /* texture sampler for color */
-uniform sampler2D tex_normal;   /* texture sampler for normal vector */
-
 /*output variables*/
 out vec4 frag_color;
 
-vec3 shading_texture_with_phong(light li, vec3 e, vec3 p, vec3 s, vec3 n)
+/////////////////////////////////////////////////////
+//// Phong shading, ported from a4
+//// Differences from a4:
+////   - lights come from the framework's light UBO (li.pos / li.amb / li.dif / li.spec)
+////     instead of a4's hand-made Light struct (position / Ia / Id / Is)
+////   - lambertian uses its p, s, n arguments (the a4 version read vtx_position and
+////     vtx_normal directly, which ignored the arguments)
+////   - no texture: the building has no UVs, so the material's kd is the color
+/////////////////////////////////////////////////////
+
+//// li: light, e: eye position, p: surface position, s: light position, n: unit normal
+
+vec3 shading_ambient(light li)
 {
-    return vec3(0.0);
+    return ka * li.amb.rgb;
 }
 
-vec3 read_normal_texture()
+vec3 shading_lambertian(light li, vec3 p, vec3 s, vec3 n)
 {
-    vec3 normal = texture(tex_normal, vtx_uv).rgb;
-    normal = normalize(normal * 2.0 - 1.0);
-    return normal;
+    vec3 l = normalize(s - p);
+    return kd * li.dif.rgb * max(0.0, dot(l, n));
+}
+
+vec3 shading_specular(light li, vec3 e, vec3 p, vec3 s, vec3 n)
+{
+    vec3 v = normalize(e - p);
+    // Need negative l as input for reflect
+    vec3 r = reflect(-normalize(s - p), n);
+    return ks * li.spec.rgb * pow(max(0.0, dot(v, r)), shininess);
+}
+
+vec3 shading_phong(light li, vec3 e, vec3 p, vec3 s, vec3 n)
+{
+    return shading_ambient(li)
+         + shading_lambertian(li, p, s, n)
+         + shading_specular(li, e, p, s, n);
 }
 
 void main()
@@ -65,10 +87,20 @@ void main()
     vec3 e = position.xyz;              //// eye position
     vec3 p = vtx_position;              //// surface position
     vec3 N = normalize(vtx_normal);     //// normal vector
-    vec3 T = normalize(vtx_tangent);    //// tangent vector
 
-    vec3 texture_normal = read_normal_texture();
-    vec3 texture_color = texture(tex_color, vtx_uv).rgb;
+    //// Add up the Phong contribution of every light added with Add_Light() in main.cpp
+    //// (a4's Step 5 "multiple lights", but with the scene's real lights)
+    vec3 color = vec3(0.0);
+    for (int i = 0; i < lt_att[0]; i++) {
+        vec3 s = lt[i].pos.xyz;         //// light position
+        color += shading_phong(lt[i], e, p, s, N);
+    }
 
-    frag_color = vec4(texture_color.rgb, 1.0);
+    //// Sky light 
+    const vec3 SKY_LIGHT    = vec3(0.45, 0.55, 0.70);
+    const vec3 GROUND_LIGHT = vec3(0.20, 0.28, 0.12);
+    vec3 sky_light = mix(GROUND_LIGHT, SKY_LIGHT, N.y * 0.5 + 0.5);
+    color += kd * sky_light;
+
+    frag_color = vec4(color, 1.0);
 }
