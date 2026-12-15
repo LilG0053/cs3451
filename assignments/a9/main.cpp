@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <iostream>
 #include <random>
+#include <cmath>
 #include <unordered_set>
 #include <vector>
 #include <string>
@@ -303,42 +304,45 @@ public:
             sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("billboard"));
         }
 
+        //// Bubbles: each one is a unit sphere mesh, moved and scaled by its model matrix.
+        //// bubble.frag reads the center and radius from that matrix, so only
+        //// translation + uniform scale are allowed here.
         {
-            //// create object by reading an obj mesh
-            auto bubble = Add_Obj_Mesh_Object("obj/sphere.obj");
+            auto add_bubble = [&](float x, float y, float z, float radius) {
+                auto bubble = Add_Obj_Mesh_Object("obj/sphere.obj");
 
-            //// set object's transform
-            Matrix4f t;
-            t << 1, 0, 0, 3,
-                 0, 1, 0, 2,
-                 0, 0, 1, -2,
-                 0, 0, 0, 1;
-            bubble->Set_Model_Matrix(t);
+                Matrix4f t;
+                t << radius, 0, 0, x,
+                     0, radius, 0, y,
+                     0, 0, radius, z,
+                     0, 0, 0, 1;
+                bubble->Set_Model_Matrix(t);
 
-            //// the shader samples the skybox for reflection and refraction
-            bubble->Add_Texture("skybox", OpenGLTextureLibrary::Get_Texture("cube_map"));
+                //// the shader samples the skybox for reflections
+                bubble->Add_Texture("skybox", OpenGLTextureLibrary::Get_Texture("cube_map"));
+                bubble->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("bubble"));
+            };
 
-            //// bind shader to object
-            bubble->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("bubble"));
-        }
-        
-        {
-            //// create object by reading an obj mesh
-            auto bubble = Add_Obj_Mesh_Object("obj/sphere.obj");
+            //// the two hand-placed bubbles
+            add_bubble(3, 2, -2, 1);
+            add_bubble(-1, 1, -5, 1);
 
-            //// set object's transform
-            Matrix4f t;
-            t << 1, 0, 0, -1,
-                 0, 1, 0, 1,
-                 0, 0, 1, -5,
-                 0, 0, 0, 1;
-            bubble->Set_Model_Matrix(t);
+            //// a random smattering around them (fixed seed: same layout every run)
+            //// Kept within 18 units of the center, where the hills stay below y ~ 0.8
+            //// (they get taller further out), and at least y = 2 so even the biggest
+            //// bubble (radius 0.9) floats above the ground instead of sinking into it.
+            std::mt19937 rng(3451);
+            std::uniform_real_distribution<float> angle_dist(0.0f, 6.2831853f);
+            std::uniform_real_distribution<float> dist_dist(3.0f, 18.0f);
+            std::uniform_real_distribution<float> height_dist(2.0f, 8.0f);
+            std::uniform_real_distribution<float> radius_dist(0.25f, 0.9f);
 
-            //// the shader samples the skybox for reflection and refraction
-            bubble->Add_Texture("skybox", OpenGLTextureLibrary::Get_Texture("cube_map"));
-
-            //// bind shader to object
-            bubble->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("bubble"));
+            const int num_bubbles = 14;
+            for (int i = 0; i < num_bubbles; i++) {
+                float a = angle_dist(rng);
+                float d = dist_dist(rng);
+                add_bubble(d * std::cos(a), height_dist(rng), d * std::sin(a), radius_dist(rng));
+            }
         }
 
 

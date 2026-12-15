@@ -347,7 +347,7 @@ vec3 filmColor(float d, float cosT)
     const vec3 wavelength = vec3(550.0, 500.0, 475.0);     // red, green, blue (nm)
     vec3 phase = 4.0 * 3.14159265 * N_FILM * d * cosT / wavelength;
     vec3 interference = 0.5 - 0.5 * cos(phase);            // 0 = cancels, 1 = adds up
-    return 1 * interference;                             // average 1: tint, not darken
+    return 1. * interference;                             // average 1: tint, not darken
 }
 
 void main()
@@ -382,7 +382,17 @@ void main()
     //// Film thickness at this spot: thin at the top, thick at the bottom,
     //// plus slowly swirling noise so the colors move like a real bubble
     vec3 local = (hit.p - sph_center) / sph_radius;            // -1..1 on the sphere
-    float swirl = noiseOctave(local.xz * 2.0 + vec2(0.0, iTime * 0.15) + local.y, 3);
+
+    //// Per-bubble random numbers: hash the bubble's center, so every bubble gets
+    //// its own (but steady) values. hash2() returns two numbers in -1..1.
+    vec2 seed  = hash2(sph_center.xz + 0.37 * sph_center.y);
+    vec2 seed2 = hash2(seed * 17.0 + 3.1);
+
+    vec2 noiseOffset = 50.0 * seed;                 // a different patch of noise per bubble
+    float swirlSpeed = 0.10 + 0.08 * seed2.x;       // some bubbles swirl faster
+    vec2 swirlDir = normalize(vec2(seed2.y, 1.0));  // and in slightly different directions
+
+    float swirl = noiseOctave(local.xz * 2.0 + noiseOffset + swirlDir * iTime * swirlSpeed + local.y, 3);
     float d = mix(FILM_THICK_BOTTOM, FILM_THICK_TOP, local.y * 0.5 + 0.5) + 150.0 * swirl;
 
     float cosI = max(dot(-I, N), 0.0);
