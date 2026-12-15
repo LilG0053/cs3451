@@ -10,6 +10,7 @@ layout(std140) uniform camera {
 };
 
 uniform mat4 model;
+uniform float iTime;
 
 /*input variables*/
 layout(location = 0) in vec4 pos;			/*vertex position*/
@@ -95,9 +96,18 @@ void main() {
     // billboard effect begin, https://community.khronos.org/t/opengl-billboard/108352
     vec3 noTransPos = mat3(model) * (pos.xyz - vec3(0.5, 0.0, 0.0)); // centered quad, no translation
     mat4 inverseViewMat = inverse(view);
+
     inverseViewMat[3].xyz = center;
     mat4 viewMat = view * inverseViewMat;
     // billboard effect end
+
+    // sway effect, source https://www.thefrontdev.co.uk/how-to-animate-grass-and-alpha-clipped-grass-in-react-three-fiber-using-glsl
+    float scaledNoise = 0.0190;
+    float wind  = perlin_noise(plane * 3.0 + iTime * 0.3); 
+    float phase = hash2(cell + 91.0).x * 6.2831853;  
+    float sway  = (sin(iTime * 2.0 + phase) * 0.01 + wind * 0.1) * pos.y;
+    
+    noTransPos += vec3(sway, 0.0, 0.0);
 
     vtx_normal = normalize(worldNormal.xyz);
     vtx_model_position = pos.xyz;
