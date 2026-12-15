@@ -44,7 +44,11 @@ out vec4 frag_color;
 
 void main()
 {
-    vec4 tex_color = texture(tex_color, vtx_uv);
+    // keep uv half a texel inside the edges so GL_REPEAT + linear filtering
+    // doesn't blend in the opposite edge (causes a dark line along the top)
+    vec2 half_texel = 0.5 / vec2(textureSize(tex_color, 0));
+    vec2 uv = clamp(vtx_uv, half_texel, 1.0 - half_texel);
+    vec4 tex_color = texture(tex_color, uv);
 
     /* This if statement discard a fragment if its alpha value is below a threshold (for alpha blending) */
 

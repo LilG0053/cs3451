@@ -70,7 +70,9 @@ public:
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/bunny_normal.png", "bunny_normal");
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/window.png", "window_color");
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/buzz_color.png", "buzz_color");
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/star.png", "star_color");
+        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/clownfish.png", "clownfish");
+        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/bluetang.png", "bluetang");
+        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/grass.png", "grass");
 
         //// Add all the lights you need for the scene (no more than 4 lights)
         //// The four parameters are position, ambient, diffuse, and specular.
@@ -258,12 +260,48 @@ public:
             sqad->Set_Model_Matrix(t);
 
             //// bind texture to object
-            sqad->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("star_color"));
+            sqad->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("clownfish"));
 
             //// bind shader to object
             sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("billboard"));
         }
+        // blue tang
+        {
+            //// create object by reading an obj mesh
+            auto sqad = Add_Obj_Mesh_Object("obj/sqad.obj");
 
+            //// set object's transform
+            Matrix4f t;
+            t << 1, 0, 0, 1,
+                 0, 1, 0, 0,
+                 0, 0, 1, 2.5,
+                 0, 0, 0, 1;
+            sqad->Set_Model_Matrix(t);
+
+            //// bind texture to object
+            sqad->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("bluetang"));
+
+            //// bind shader to object
+            sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("billboard"));
+        }
+        {
+            //// create object by reading an obj mesh
+            auto sqad = Add_Obj_Mesh_Object("obj/sqad.obj");
+
+            //// set object's transform
+            Matrix4f t;
+            t << 1, 0, 0, -1,
+                 0, 1, 0, 0,
+                 0, 0, 1, 2.5,
+                 0, 0, 0, 1;
+            sqad->Set_Model_Matrix(t);
+
+            //// bind texture to object
+            sqad->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("grass"));
+
+            //// bind shader to object
+            sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("billboard"));
+        }
         //// Here we show an example of shading (ray-tracing) a sphere with environment mapping
         /*
         {
