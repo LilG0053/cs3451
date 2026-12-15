@@ -89,6 +89,7 @@ class OpenGLTriangleMesh : public OpenGLMesh<TriangleMesh<3> >
 	std::shared_ptr<OpenGLFbos::OpenGLFbo> fbo;
 	glm::mat4 shadow_pv;
 	glm::mat4 model_matrix=glm::mat4(1.0f);
+	int instance_count=1;							// >1 draws this mesh that many times in one call (gl_InstanceID in shader)
 
 	glm::vec3 ka = glm::vec3(0.1f, 0.1f, 0.1f);		// object mateiral ambient coefficient
 	glm::vec3 kd = glm::vec3(0.7f, 0.7f, 0.7f);		// object material diffuse coefficient
@@ -319,7 +320,7 @@ class OpenGLTriangleMesh : public OpenGLMesh<TriangleMesh<3> >
 			Bind_Uniform_Block_To_Ubo(shader,"camera");
 			Bind_Uniform_Block_To_Ubo(shader,"lights");
 			glBindVertexArray(vao);
-			glDrawElements(GL_TRIANGLES,ele_size,GL_UNSIGNED_INT,0);
+			glDrawElementsInstanced(GL_TRIANGLES,ele_size,GL_UNSIGNED_INT,0,instance_count);
 			shader->End();	
 		} break;
 		case ShadingMode::Shadow:{

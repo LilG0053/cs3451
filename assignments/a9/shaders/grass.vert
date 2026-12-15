@@ -9,7 +9,7 @@ layout(std140) uniform camera {
     vec4 position;		/*camera's position in world space*/
 };
 
-uniform mat4 model;		/*model matrix*/
+uniform mat4 model;
 
 /*input variables*/
 layout(location = 0) in vec4 pos;			/*vertex position*/
@@ -26,18 +26,85 @@ out vec3 vtx_model_position; // model space position
 out vec2 vtx_uv;
 out vec3 vtx_tangent;
 
+// Reuse this from terrain to place grass blades 
+
+vec2 hash2(vec2 v)
+{
+	const vec2 k = vec2(0.3183099, 0.3678794);
+    v = v * k + k.yx;
+    return -1.0 + 2.0 * fract(16.0 * k * fract(v.x * v.y * (v.x + v.y)));
+}
+
+float perlin_noise(vec2 v)
+{
+	// Your implementation starts here
+
+    float noise = 0;
+    vec2 i = floor(v);
+    vec2 f = fract(v);
+    vec2 m = f * f * (3.0 - 2.0 * f);
+
+    noise = mix(mix(dot(hash2(i + vec2(0.0, 0.0)), f - vec2(0.0, 0.0)), dot(hash2(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), m.x), mix(dot(hash2(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)), dot(hash2(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0)), m.x), m.y);
+	// Your implementation ends here
+    return noise;
+}
+
+float noiseOctave(vec2 v, int num)
+{
+    float sum = 0;
+	// Your implementation starts here
+    for(int i = 0; i < num; i++)
+    {
+        sum += pow(2, -1 * i) * perlin_noise(pow(2, i) * v);
+    }
+	// Your implementation ends here
+    return sum;
+}
+
+float height(vec2 v)
+{
+    float h = 0;
+	// Your implementation starts here
+    // Height increases away from center (2.5), low octave for rolling hills
+	float d = length(v - vec2(2.5, 2.5));
+    float amp = mix(0.05, 0.7, smoothstep(0.01, 3.0, d));
+    h = noiseOctave(v * 0.6, 1);
+    h = h * 0.5 + 0.5;
+    return amp * h;
+}
+
 void main() {
     vec4 worldPos = model * vec4(pos.xyz, 1.);
+    // copied from billboard
     // ! do not support non-uniform scale
     vec4 worldNormal = model * vec4(normal.xyz, 0.);
     vec4 worldTangent = model * vec4(tangent.xyz, 0.);
 
+    // instancing
+    const int GRASS_SIDE = 150;                       // GRASS_SIDE^2 must equal instance_count in main.cpp
+    vec2 cell   = vec2(gl_InstanceID % GRASS_SIDE, gl_InstanceID / GRASS_SIDE);
+    vec2 jitter = hash2(cell + 17.0) * 0.5;           // random nudge
+    const float EDGE_MARGIN = 0.05;                   // plane units kept bare on each side (0.25 = 5 world units)
+    vec2 plane  = EDGE_MARGIN + (cell + 0.5 + jitter) / float(GRASS_SIDE) * (5.0 - 2.0 * EDGE_MARGIN);
+
+    // plane coords -> world, same mapping as the terrain's t*s*r in main.cpp
+    vec3 center = vec3(20.0 * plane.x - 50.0,
+                       20.0 * height(plane) - 3.0,
+                       50.0 - 20.0 * plane.y);
+
+    // billboard effect begin, https://community.khronos.org/t/opengl-billboard/108352
+    vec3 noTransPos = mat3(model) * (pos.xyz - vec3(0.5, 0.0, 0.0)); // centered quad, no translation
+    mat4 inverseViewMat = inverse(view);
+    inverseViewMat[3].xyz = center;
+    mat4 viewMat = view * inverseViewMat;
+    // billboard effect end
+
     vtx_normal = normalize(worldNormal.xyz);
     vtx_model_position = pos.xyz;
-    vtx_position = worldPos.xyz;
+    vtx_position = center + noTransPos;
     vtx_color = vec4(v_color.rgb, 1.);
     vtx_uv = uv.xy;
     vtx_tangent = worldTangent.xyz;
 
-    gl_Position = pvm * worldPos;
+    gl_Position = projection * viewMat * vec4(noTransPos.xyz, 1.); // billboard effect
 }
