@@ -56,6 +56,7 @@ public:
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/grass.vert", "shaders/grass.frag", "grass");
 
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/skybox.vert", "shaders/skybox.frag", "skybox");
+        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/bubble.vert", "shaders/bubble.frag", "bubble");
 
         //// Load all the textures you need for the scene
         //// In the function call of Add_Shader_From_File(), we specify two names:
@@ -301,6 +302,46 @@ public:
             //// bind shader to object
             sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("billboard"));
         }
+
+        {
+            //// create object by reading an obj mesh
+            auto bubble = Add_Obj_Mesh_Object("obj/sphere.obj");
+
+            //// set object's transform
+            Matrix4f t;
+            t << 1, 0, 0, 3,
+                 0, 1, 0, 2,
+                 0, 0, 1, -2,
+                 0, 0, 0, 1;
+            bubble->Set_Model_Matrix(t);
+
+            //// the shader samples the skybox for reflection and refraction
+            bubble->Add_Texture("skybox", OpenGLTextureLibrary::Get_Texture("cube_map"));
+
+            //// bind shader to object
+            bubble->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("bubble"));
+        }
+        
+        {
+            //// create object by reading an obj mesh
+            auto bubble = Add_Obj_Mesh_Object("obj/sphere.obj");
+
+            //// set object's transform
+            Matrix4f t;
+            t << 1, 0, 0, -1,
+                 0, 1, 0, 1,
+                 0, 0, 1, -5,
+                 0, 0, 0, 1;
+            bubble->Set_Model_Matrix(t);
+
+            //// the shader samples the skybox for reflection and refraction
+            bubble->Add_Texture("skybox", OpenGLTextureLibrary::Get_Texture("cube_map"));
+
+            //// bind shader to object
+            bubble->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("bubble"));
+        }
+
+
         /*
         {
             //// create object by reading an obj mesh

@@ -12,6 +12,7 @@
 #include "OpenGLParticles.h"
 #include "OpenGLViewer.h"
 #include "OpenGLWindow.h"
+#include "RayTracingDriver.h"
 
 class RayTracingDriver : public OpenGLViewer 
 {
@@ -90,7 +91,10 @@ public:
 
 int main(int argc, char *argv[]) 
 {
-    RayTracingDriver driver;
+    MyDriver driver;
     driver.Initialize();
     driver.Run();
+    RayTracingDriver rtdriver;
+    rtdriver.Initialize();
+    rtdriver.Run();
 }

@@ -3,15 +3,24 @@
         {
             "name": "Win32",
             "includePath": [
-                "${workspaceFolder}/**"
+                "${workspaceFolder}/src",
+                "${workspaceFolder}/ext/eigen",
+                "${workspaceFolder}/ext/glm",
+                "${workspaceFolder}/ext/freeglut/include",
+                "${workspaceFolder}/ext/tiny_obj_loader",
+                "${workspaceFolder}/ext/stb",
+                "${workspaceFolder}/ext/tiny_gltf",
+                "${workspaceFolder}/assignments/**"
             ],
             "defines": [
                 "_DEBUG",
                 "UNICODE",
-                "_UNICODE"
+                "_UNICODE",
+                "_DISABLE_EXTENDED_ALIGNED_STORAGE",
+                "ROOT_PATH=\"${workspaceFolder}/\""
             ],
             "windowsSdkVersion": "10.0.26100.0",
-            "compilerPath": "cl.exe",
+            "compilerPath": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe",
             "cStandard": "c17",
             "cppStandard": "c++17",
             "intelliSenseMode": "windows-msvc-x64"

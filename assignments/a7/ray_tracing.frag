@@ -69,6 +69,7 @@ struct Material
     vec3 ks;                        /* reflected specular coefficient */
     float shininess;                /* shinness */
     vec3 kr;                        /* reflected coefficient */
+    vec3 kt;                        /* refrated coefficient */
 };
 
 /////////////////////////////////////////////////////
@@ -108,8 +109,8 @@ vec2 rand2(inout float seed)
 Camera camera;                          //// camera
 Light lights[2];                        //// two lights
 Sphere spheres[3];                      //// three spheres
-Plane planes[1];                        //// one plane
-Material materials[4];                  //// four materials: 0 - ground, 1-3 - the three spheres
+Plane planes[2];                        //// two planes: 0 - ground, 1 - sky
+Material materials[5];                  //// five materials: 0 - ground, 1-3 - the three spheres, 4 - sky
 
 /////////////////////////////////////////////////////
 //// Default declaration of noHit: noHit is returned if no hit is detected
@@ -130,42 +131,54 @@ void initScene()
     camera = Camera(vec3(0, 15, 50), vec3(5, 0, 0), vec3(0, 3, -3), vec3(-2.5, -1.5, -1));
 
     // Floor Material 
-    materials[0].ka = vec3(0.1);
-    materials[0].kd = vec3(0.6);
+    materials[0].ka = vec3(0.9);
+    materials[0].kd = vec3(0.9);
     materials[0].ks = vec3(0.6);
     materials[0].shininess = 100.0;
     materials[0].kr = 0.5 * materials[0].ks;
 
     //// Sphere 0 Material
-    materials[1].ka = vec3(0.1);
-    materials[1].kd = vec3(0.8, 0.2, 0.2);
-    materials[1].ks = vec3(0.8);
+    materials[1].ka = vec3(0);
+    materials[1].kd = vec3(0, 0., 0.);
+    materials[1].ks = vec3(1.);
     materials[1].shininess = 128;
-    materials[1].kr = 0.5 * materials[1].ks;
+    materials[1].kr = vec3(0.9);
+    materials[1].kt = vec3(0.1);
 
     //// Sphere 1 Material
-    materials[2].ka = vec3(0.1);
-    materials[2].kd = vec3(0.2, 0.7, 0.2);
-    materials[2].ks = vec3(0.8);
+    materials[2].ka = vec3(0);
+    materials[2].kd = vec3(0., 0, 0.);
+    materials[2].ks = vec3(1.);
     materials[2].shininess = 128;
-    materials[2].kr = 0.5 * materials[2].ks;
+    materials[2].kr = vec3(0.3);
+    materials[2].kt = vec3(0.9);
 
     //// Sphere 2 Material
-    materials[3].ka = vec3(0.2);
-    materials[3].kd = vec3(0.2, 0.2, 0.9);
-    materials[3].ks = vec3(0.8);
+    materials[3].ka = vec3(0);
+    materials[3].kd = vec3(0, 0.0, 0);
+    materials[3].ks = vec3(1.);
     materials[3].shininess = 128;
-    materials[3].kr = 0.5 * materials[3].ks;
+    materials[3].kr = vec3(0.1);
+    materials[3].kt = vec3(0.9);
+
+    //// Sky Material (unlit, non-reflective)
+    materials[4].ka = vec3(0);
+    materials[4].kd = vec3(0.25, 0.4, 0.75);
+    materials[4].ks = vec3(0);
+    materials[4].shininess = 1.0;
+    materials[4].kr = vec3(0);
+    materials[4].kt = vec3(0);
 
     lights[0] = Light(vec3(-1, 3, 0.5), 
                             /*Ia*/ vec3(0.1, 0.1, 0.1), 
                             /*Id*/ vec3(1.0, 1.0, 1.0), 
-                            /*Is*/ vec3(0.8, 0.8, 0.8));
+                            /*Is*/ vec3(0.8, 0.7, 0.8));
     lights[1] = Light(vec3(0.5, 2, 1), 
                             /*Ia*/ vec3(0.1, 0.1, 0.1), 
                             /*Id*/ vec3(0.9, 0.9, 0.9), 
                             /*Is*/ vec3(0.5, 0.5, 0.5));
     planes[0] = Plane(vec3(0, 1, 0), vec3(0, 0, 0), 0);
+    planes[1] = Plane(vec3(0, -1, 0), vec3(0, 20, 0), 4);   // sky: faces down, above camera and lights
 
     spheres[0] = Sphere(vec3(0, 0.6, -1), 0.6, 1);
     spheres[1] = Sphere(vec3(1.1, 0.4, -0.8), 0.4, 2);
@@ -191,15 +204,15 @@ Hit hitPlane(const Ray r, const Plane pl)
     
     //// uncomment the following lines and run the code
 
-    // float t = dot(pl.p - r.ori, pl.n) / dot(r.dir, pl.n);
+    float t = dot(pl.p - r.ori, pl.n) / dot(r.dir, pl.n);
 
-    // if(t <= 0.0) 
-    //    return noHit;
+    if(t <= 0.0) 
+       return noHit;
 
-    // vec3 hitP = r.ori + t * r.dir;
-    // vec3 normal = pl.n;
+    vec3 hitP = r.ori + t * r.dir;
+    vec3 normal = pl.n;
 
-    // hit = Hit(t, hitP, normal, pl.matId);
+    hit = Hit(t, hitP, normal, pl.matId);
 
     /* default implementation ends */
     
@@ -220,9 +233,26 @@ Hit hitSphere(const Ray r, const Sphere s)
     Hit hit = noHit;
 	
     /* your implementation starts */
+    // A is d^2, in this case dot with itself
+    float A = dot(r.dir, r.dir);
+    float B = 2 * (dot(r.ori, r.dir) - dot(s.ori, r.dir));
+    float C = (dot(r.ori, r.ori) + dot(s.ori, s.ori) - 2 * dot(r.ori, s.ori) - pow(s.r, 2));
 
+    float delta = pow(B, 2) - 4 * A * C;
+    if (delta < 0) {
+        return noHit;
+    }
+    float t = (-B - sqrt(delta)) / (2 * A);
+    if (t < 0) {
+        return noHit;
+    }
+    // Calculate hit point by t along dir
+    vec3 hitP = r.ori + r.dir * t;
+    // Calculate normal by vector from center to hitpoint
+    vec3 normal = normalize(hitP - s.ori);
 	/* your implementation ends */
     
+    hit = Hit(t, hitP, normal, s.matId);
 	return hit;
 }
 
@@ -259,6 +289,14 @@ Hit findHit(Ray r)
 //// You are allowed to reuse the code you have implemented previously
 /////////////////////////////////////////////////////
 
+vec4 shading_lambertian(Light light, vec3 p, vec3 s, vec3 n, vec3 kd) 
+{
+    /* your implementation starts */
+    vec4 color = vec4(kd * light.Id * max(0, dot(normalize(s - p), normalize(n))), 1.f);
+    return color;
+    /* your implementation ends */
+}
+
 vec3 shadingPhong(Light light, int matId, vec3 e, vec3 p, vec3 s, vec3 n) 
 {
 	//// default color: return dark red for the ground and dark blue for spheres
@@ -269,8 +307,16 @@ vec3 shadingPhong(Light light, int matId, vec3 e, vec3 p, vec3 s, vec3 n)
     vec3 ks = materials[matId].ks;
     float shininess = materials[matId].shininess;
     
-    /* your implementation starts */
 	
+    /* your implementation starts */
+    vec4 ambient = vec4(ka * light.Ia, 1.);
+    vec4 diff_color = vec4(sampleDiffuse(matId, p), 1.); 
+    diff_color = shading_lambertian(light, p, s, n, diff_color.xyz);
+    vec3 v = normalize(e - p);
+    vec3 r = reflect(-normalize(s - p), n);
+    vec4 specular = vec4(ks * light.Is * pow(max(0, dot(v, r)), shininess), 1.f);
+
+    color = (ambient + diff_color + specular).xyz;
 	/* your implementation ends */
     
 	return color;
@@ -292,7 +338,7 @@ vec3 sampleDiffuse(int matId, vec3 p)
 		vec2 uv = vec2(p.x, p.z) / 5.0;     /* uv texture on the ground */
 
         /* your implementation starts */
-        
+        color = texture(floor_color, uv).xyz * color;
         
 		/* your implementation ends */
     }
@@ -320,8 +366,14 @@ bool isShadowed(Light light, Hit h)
 	vec3 dir = normalize(toLight);                  /* direction of toLight */
 	
     /* your implementation starts */
-	
-    
+    // Offset origin slightly for self intersection avoidance
+	vec3 ori = intersect + (toLight * Epsilon);
+    Ray shadowRay = Ray(ori, dir);
+    Hit intersection = findHit(shadowRay);
+
+    if (intersection.t > 0 && intersection.t < t_max) {
+        shadowed = true;
+    }
 	/* your implementation ends */
     
 	return shadowed;
@@ -348,7 +400,11 @@ vec3 rayTrace(in Ray r, out Hit hit)
     vec3 col = vec3(0);
     Hit h = findHit(r);
     hit = h;
-    if(h.t > 0 && h.t < 1e8) {
+    if(h.t > 0 && h.t < 1e8 && h.matId == 4) {
+        // sky: emit its color directly, no lighting or shadows
+        col = materials[4].kd;
+    }
+    else if(h.t > 0 && h.t < 1e8) {
         // shading
         for(int i = 0; i < lights.length(); i++) {
             if(isShadowed(lights[i], h)) {
@@ -372,50 +428,78 @@ vec3 rayTrace(in Ray r, out Hit hit)
 
 /* your implementation starts */
 
-const int recursiveDepth = 1;
+const int recursiveDepth = 50;
 
 /* your implementation ends */
 
 
-void main() 
+#define STACK_SIZE 16
+#define MAX_RAYS   32      // hard cap on rays traced per pixel
+
+struct RayTask {
+    Ray  ray;
+    vec3 weight;   // product of kr/kt along the path so far
+    int  depth;
+};
+
+void main()
 {
     initScene();
-    initRand(fragCoord, iTime);             
+    initRand(fragCoord, iTime);
     vec2 uv = fragCoord / iResolution.xy;
-    vec3 compounded_kr = vec3(1.0);     /* cumulative reflection coefficient */
-
 
     vec3 resultCol = vec3(0);
-    Ray recursiveRay = getPrimaryRay(uv + rand2(g_seed) / iResolution.xy);
-	
-    for(int i = 0; i < recursiveDepth; i++) {
+
+    RayTask stack[STACK_SIZE];
+    int sp = 0;
+    stack[sp] = RayTask(getPrimaryRay(uv + rand2(g_seed) / iResolution.xy), vec3(1.0), 0);
+    sp++;
+
+    for (int iter = 0; iter < MAX_RAYS; iter++) {
+        if (sp == 0) break;
+
+        // pop
+        sp--;
+        RayTask task = stack[sp];
+
         Hit hit;
-        vec3 col = rayTrace(recursiveRay, hit);
+        vec3 col = rayTrace(task.ray, hit);
+        resultCol += task.weight * col;
 
-        resultCol += compounded_kr * col;
+        bool miss = hit.t < 0.0 || hit.t > 1e8;
+        if (miss || task.depth + 1 >= recursiveDepth) continue;
 
-        if(hit.t < 0.0 || hit.t > 1e8 || length(compounded_kr) < 0.001)
-            break;
+        vec3 kr  = materials[hit.matId].kr;
+        vec3 kt  = materials[hit.matId].kt;   // add to Material if missing
+        float ior = 1.52;
 
-        compounded_kr *= materials[hit.matId].kr;
-		
-        /////////////////////////////////////////////////////
-        //// Step 6.II: Calculate the reflected ray and assign it to recursiveRay for the next loop
-        //// You are asked to calculate the reflected ray based on the current ray direction and intersect
-        //// You need to (1) calculate the reflected ray direction (store the value in relfected_dir) and 
-        //// (2) use this reflected direction along with the intersecting point to calculate the recursive ray for the next loop
-        /////////////////////////////////////////////////////
-        
-        vec3 intersect = hit.p;
-        vec3 normal = hit.normal;
-        vec3 incoming_dir = recursiveRay.dir;
-        vec3 reflected_dir = vec3(0);           /* calculate the reflected dir */
+        // entering vs exiting
+        vec3 I = task.ray.dir;
+        vec3 N = hit.normal;
+        float eta = 1.0 / ior;
+        if (dot(I, N) > 0.0) { N = -N; eta = ior; }
 
-		/* your implementation starts */
-        
-		/* your implementation ends */
+        vec3 wR = task.weight * kr;
+        vec3 wT = task.weight * kt;
+
+        vec3 T = refract(I, N, eta);
+        if (T == vec3(0.0)) {        // total internal reflection:
+            wR += wT;                // transmitted energy goes to reflection
+            wT = vec3(0.0);
+        }
+
+        // push refraction child
+        if (length(wT) > 0.001 && sp < STACK_SIZE) {
+            stack[sp] = RayTask(Ray(hit.p - N * Epsilon, T), wT, task.depth + 1);
+            sp++;
+        }
+        // push reflection child
+        if (length(wR) > 0.001 && sp < STACK_SIZE) {
+            stack[sp] = RayTask(Ray(hit.p + N * Epsilon, reflect(I, N)), wR, task.depth + 1);
+            sp++;
+        }
     }
-	
+
     // Temporal AA
     fragColor = vec4((resultCol + float(iFrame - 1) * texture(bufferTexture, uv).xyz) / float(iFrame), 1.);
 }
