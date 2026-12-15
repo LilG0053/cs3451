@@ -26,6 +26,7 @@ out vec3 vtx_position; // world space position
 out vec3 vtx_model_position; // model space position
 out vec2 vtx_uv;
 out vec3 vtx_tangent;
+out vec3 terrain_normal; // terrain normal for lighting
 
 // Reuse this from terrain to place grass blades 
 
@@ -74,6 +75,18 @@ float height(vec2 v)
     return amp * h;
 }
 
+vec3 compute_normal(vec2 v, float d)
+{	
+	vec3 normal_vector = vec3(0,0,0);
+	vec3 v1 = vec3(v.x + d, v.y, height(vec2(v.x + d, v.y)));
+	vec3 v2 = vec3(v.x - d, v.y, height(vec2(v.x - d, v.y)));
+	vec3 v3 = vec3(v.x, v.y + d, height(vec2(v.x, v.y + d)));
+	vec3 v4 = vec3(v.x, v.y - d, height(vec2(v.x, v.y - d)));
+	
+	normal_vector = normalize(cross(v1-v2, v3-v4));
+	return normal_vector;
+}
+
 void main() {
     vec4 worldPos = model * vec4(pos.xyz, 1.);
     // copied from billboard
@@ -115,6 +128,9 @@ void main() {
     vtx_color = vec4(v_color.rgb, 1.);
     vtx_uv = uv.xy;
     vtx_tangent = worldTangent.xyz;
-
+    // compute_normal() works in the terrain's own space (height along +z).
+    // The terrain's t*s*r maps local (x, y, z) -> world (x, z, -y), so do the same to the normal.
+    vec3 n = compute_normal(plane, 0.01);
+    terrain_normal = normalize(vec3(n.x, n.z, -n.y));
     gl_Position = projection * viewMat * vec4(noTransPos.xyz, 1.); // billboard effect
 }

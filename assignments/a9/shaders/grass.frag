@@ -36,6 +36,7 @@ in vec3 vtx_model_position; // vtx position in model space
 in vec4 vtx_color;
 in vec2 vtx_uv;
 in vec3 vtx_tangent;
+in vec3 terrain_normal; // terrain normal for lighting
 
 uniform sampler2D tex_color;   /* texture sampler for color */
 
@@ -56,5 +57,17 @@ void main()
         discard;
     }
 
-    frag_color = vec4(tex_color.rgb, 1.0);
+    // Light the blade like the ground it grows from: use the terrain's normal at the
+    // blade's base (a flat billboard's own normal would just follow the camera).
+    // Same ka / kd as the terrain's Set_Ka / Set_Kd in main.cpp, so blades and ground match.
+    const vec3 ka = vec3(0.1);
+    const vec3 kd = vec3(0.9);
+
+    vec3 n = normalize(terrain_normal);
+    vec3 l = normalize(lt[0].pos.xyz - vtx_position);
+
+    vec3 ambient = ka * lt[0].amb.rgb;
+    vec3 diffuse = kd * lt[0].dif.rgb * max(dot(n, l), 0.0);
+
+    frag_color = vec4(tex_color.rgb * (ambient + diffuse), 1.0) + vec4(0.2, 0.2, 0., 0.); // Lightening term here
 }

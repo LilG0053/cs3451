@@ -86,7 +86,7 @@ public:
         //// Here we declared three default lights for you. Feel free to add/delete/change them at your will.
 
         // The sun is really far away
-        opengl_window->Add_Light(Vector3f(0, 1000, 0), Vector3f(0.2, 0.2, 0.2), Vector3f(1, 1, 1), Vector3f(0.5, 0.5, 0.5)); 
+        opengl_window->Add_Light(Vector3f(0, 1000, 250), Vector3f(0.2, 0.2, 0.2), Vector3f(1, 1, 1), Vector3f(0.5, 0.5, 0.5)); 
         //opengl_window->Add_Light(Vector3f(0, 0, -5), Vector3f(0.1, 0.1, 0.1), Vector3f(0.9, 0.9, 0.9), Vector3f(0.5, 0.5, 0.5));
         //opengl_window->Add_Light(Vector3f(-5, 1, 3), Vector3f(0.1, 0.1, 0.1), Vector3f(0.9, 0.9, 0.9), Vector3f(0.5, 0.5, 0.5));
 
@@ -266,42 +266,45 @@ public:
         //// Here we show an example of adding a billboard particle with a star shape using alpha blending
         //// The billboard is rendered with its texture and is always facing the camera.
         //// This example will be useful if you plan to implement a CPU-based particle system.
+        //// Fish: camera-facing billboards (sqad.obj quad) with a fish texture.
+        //// flip = true mirrors the quad so the fish faces the other way.
         {
-            //// create object by reading an obj mesh
-            auto sqad = Add_Obj_Mesh_Object("obj/sqad.obj");
+            auto add_fish = [&](const std::string& tex_name, float x, float y, float z, float size, bool flip) {
+                auto sqad = Add_Obj_Mesh_Object("obj/sqad.obj");
 
-            //// set object's transform
-            Matrix4f t;
-            t << 1, 0, 0, 0,
-                 0, 1, 0, 0,
-                 0, 0, 1, 2.5,
-                 0, 0, 0, 1;
-            sqad->Set_Model_Matrix(t);
+                float sx = flip ? -size : size;
+                Matrix4f t;
+                t << sx, 0, 0, x,
+                     0, size, 0, y,
+                     0, 0, size, z,
+                     0, 0, 0, 1;
+                sqad->Set_Model_Matrix(t);
 
-            //// bind texture to object
-            sqad->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("clownfish"));
+                sqad->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture(tex_name));
+                sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("billboard"));
+            };
 
-            //// bind shader to object
-            sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("billboard"));
-        }
-        // blue tang
-        {
-            //// create object by reading an obj mesh
-            auto sqad = Add_Obj_Mesh_Object("obj/sqad.obj");
+            //// the two hand-placed fish
+            add_fish("clownfish", 0, 0, 2.5, 1, false);
+            add_fish("bluetang",  1, 0, 2.5, 1, false);
 
-            //// set object's transform
-            Matrix4f t;
-            t << 1, 0, 0, 1,
-                 0, 1, 0, 0,
-                 0, 0, 1, 2.5,
-                 0, 0, 0, 1;
-            sqad->Set_Model_Matrix(t);
+            //// a random school around them (fixed seed: same layout every run)
+            //// Same safe area as the bubbles: within 18 units of the center the hills
+            //// stay below y ~ 0.8, so fish starting at y = 1.5 never sit inside a hill.
+            std::mt19937 rng(1151);
+            std::uniform_real_distribution<float> angle_dist(0.0f, 6.2831853f);
+            std::uniform_real_distribution<float> dist_dist(3.0f, 18.0f);
+            std::uniform_real_distribution<float> height_dist(1.5f, 7.0f);
+            std::uniform_real_distribution<float> size_dist(0.6f, 1.4f);
+            std::bernoulli_distribution flip_dist(0.5);
 
-            //// bind texture to object
-            sqad->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("bluetang"));
-
-            //// bind shader to object
-            sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("billboard"));
+            const int num_fish = 16;
+            for (int i = 0; i < num_fish; i++) {
+                const char* tex = (i % 2 == 0) ? "clownfish" : "bluetang";
+                float a = angle_dist(rng);
+                float d = dist_dist(rng);
+                add_fish(tex, d * std::cos(a), height_dist(rng), d * std::sin(a), size_dist(rng), flip_dist(rng));
+            }
         }
 
         //// Bubbles: each one is a unit sphere mesh, moved and scaled by its model matrix.
