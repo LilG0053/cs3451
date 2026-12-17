@@ -56,6 +56,8 @@ public:
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/billboard.vert", "shaders/alphablend.frag", "billboard");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/terrain.vert", "shaders/terrain.frag", "terrain");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/grass.vert", "shaders/grass.frag", "grass");
+        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/tree.vert", "shaders/tree_bark.frag", "tree_bark");
+        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/tree.vert", "shaders/tree_leaves.frag", "tree_leaves");
 
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/skybox.vert", "shaders/skybox.frag", "skybox");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/bubble.vert", "shaders/bubble.frag", "bubble");
@@ -277,6 +279,31 @@ public:
             glass->Set_Ks(Vector3f(0.1, 0.1, 0.1));     // no sun glint (glass.frag scales it by ks)
             glass->Set_Shininess(512);
             glass->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("glass"));   // reflects the skybox
+        }
+
+        // TREES: row of trees behind the hill but in front of building
+        // 3 models
+        {
+            // The numbers for sizes were measured from the .obj files; re-measure if a tree is re-exported or a new one was made, I am a blender novice so idrk how else to do this
+            auto load_tree_model = [&](const std::string& name, int index, Vector3f center, Vector3f half_size, float height, float lowest_leaf) {
+                auto trunk = Add_Obj_Mesh_Object("obj/" + name + ".obj");
+                trunk->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("tree_bark"));
+                auto leaves = Add_Obj_Mesh_Object("obj/" + name + "leaves.obj");
+                leaves->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("tree_leaves"));
+
+                // tree.vert places the trees; ka/kd/ks carry this model's numbers to it
+                for (auto part : { trunk, leaves }) {
+                    part->Set_Ka(center);
+                    part->Set_Kd(half_size);
+                    part->Set_Ks(Vector3f(height, lowest_leaf, (float)index));
+                    part->instance_count = 23;   // 69 spots in the row / 3 models (see tree.vert)
+                }
+            };
+
+            // The models, each picked the same amt. of times
+            load_tree_model("5", 0, Vector3f(0.18f, 17.47f, 0.03f),  Vector3f(9.96f, 14.27f, 9.21f), 31.74f, 3.20f);   // tall black tupelo
+            load_tree_model("2", 1, Vector3f(0.04f,  7.87f, -0.08f), Vector3f(3.72f,  4.47f, 3.83f), 12.34f, 3.40f);
+            load_tree_model("1", 2, Vector3f(-0.11f, 6.70f, 0.17f),  Vector3f(5.79f,  5.33f, 5.64f), 12.03f, 1.37f);
         }
 
         //// Here we show an example of adding a transparent object with alpha blending
