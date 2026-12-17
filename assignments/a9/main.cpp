@@ -383,7 +383,7 @@ public:
         }
         */
 
-        //// Clouds: camera-facing billboards (sqad.obj quad) with cloudwide.png, far behind the building.
+        //// Clouds: camera-facing billboards with cloudwide.png, far behind the building
         {
             auto add_cloud = [&](const std::string& tex_name, float aspect, float x, float y, float z, float width) { // this was a attempt to have amny clouds, but one is enough! so we are good to keep this
                 auto cloud = Add_Obj_Mesh_Object("obj/sqad.obj");
