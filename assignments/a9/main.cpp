@@ -54,6 +54,7 @@ public:
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/stars.vert", "shaders/stars.frag", "stars");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/alphablend.frag", "blend");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/billboard.vert", "shaders/alphablend.frag", "billboard");
+        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/billboard.vert", "shaders/cloud.frag", "cloud");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/terrain.vert", "shaders/terrain.frag", "terrain");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/grass.vert", "shaders/grass.frag", "grass");
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/tree.vert", "shaders/tree_bark.frag", "tree_bark");
@@ -80,6 +81,7 @@ public:
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/clownfish.png", "clownfish");
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/bluetang.png", "bluetang");
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/grass.png", "grass");
+        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/cloudwide.png", "cloudwide");
 
         //// Add all the lights you need for the scene (no more than 4 lights)
         //// The four parameters are position, ambient, diffuse, and specular.
@@ -379,6 +381,26 @@ public:
             sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("blend"));
         }
         */
+
+        //// Clouds: camera-facing billboards (sqad.obj quad) with cloudwide.png, far behind the building.
+        {
+            auto add_cloud = [&](const std::string& tex_name, float aspect, float x, float y, float z, float width) { // this was a attempt to have amny clouds, but one is enough! so we are good to keep this
+                auto cloud = Add_Obj_Mesh_Object("obj/sqad.obj");
+
+                float height = width / aspect;
+                Matrix4f t;
+                t << width, 0, 0, x - 0.5f * width,
+                     0, height, 0, y,
+                     0, 0, 1, z,
+                     0, 0, 0, 1;
+                cloud->Set_Model_Matrix(t);
+
+                cloud->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture(tex_name));
+                cloud->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("cloud"));
+            };
+
+            add_cloud("cloudwide", 8000.f / 2248.f, 0.f, 0.f, -340.f, 360.f);   // wide base along the horizon
+        }
 
         //// Here we show an example of adding a billboard particle with a star shape using alpha blending
         //// The billboard is rendered with its texture and is always facing the camera.
