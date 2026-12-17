@@ -346,7 +346,7 @@ public:
                     part->Set_Ka(center);
                     part->Set_Kd(half_size);
                     part->Set_Ks(Vector3f(height, lowest_leaf, (float)index));
-                    part->instance_count = 23;   // 69 spots in the row / 3 models (see tree.vert)
+                    part->instance_count = 48;   // 144 spots in the row / 3 models (see tree.vert)
                 }
             };
 

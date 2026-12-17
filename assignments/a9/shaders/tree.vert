@@ -11,10 +11,10 @@ layout(std140) uniform camera {
 
 uniform float iTime;
 
-//// Per-model shape (model space), measured by load_tree_model() in main.cpp
-uniform vec3 ka;    // xyz: center of the leaves' bounding box
-uniform vec3 kd;    // xyz: half-size of the leaves' bounding box
-uniform vec3 ks;    // x: tree height (= highest leaf), y: lowest leaf, z: which model (0, 1, 2)
+// this is a little scuffed but its fine :)
+uniform vec3 ka; // xyz: center of the leaves' bounding box
+uniform vec3 kd; // xyz: half-size of the leaves' bounding box
+uniform vec3 ks; // x: tree height (= highest leaf), y: lowest leaf, z: which model (0, 1, 2)
 
 /*input variables*/
 layout(location = 0) in vec4 pos;			/*vertex position*/
@@ -36,21 +36,21 @@ const float SWAY_SPEED = 0.8;
 // row of trees actually being formed, parameters are very straighforward
 const float ROW_SEED = 7.0; // random no.
 const float ROW_Z = -120.0; // center line of the band of rows
-const int ROW_COUNT = 3; // rows
-const float ROW_DEPTH = 7.0; // distance between neighboring rows
-const float ROW_HALF_W = 66.0; // trees run from x = -66 to 66, can change if need be
-const float ROW_SPACING = 6.0; // x distance between trees in one row
-const float ROW_GAP = 12.0; // no trees within this x of the building's center line, PLEASE ADJUST @ETHAN if you want to add more buildings
+const int ROW_COUNT = 4; // rows
+const float ROW_DEPTH = 5.5; // distance between neighboring rows
+const float ROW_HALF_W = 84.0; // trees run from x = -84 to 84, can change if need be, but hard b/c gotta change other stuff
+const float ROW_SPACING = 5.0; // x distance between trees in one row
+const float ROW_GAP = 16; // no trees within this x of the building's center line, PLEASE ADJUST @ETHAN if you want to add more buildings
 const float JITTER_X = 2.0;
 const float JITTER_Z = 2.5;
 
-// spots per row (x from -66 to 66, ROW_SPACING apart) and models sharing them:
-// 3 rows * 23 = 69 spots, each model draws every 3rd one (instance_count = 23 in main.cpp)
-const int ROW_SPOTS = 23;
+// spots per row (x from -84 to 84, ROW_SPACING apart) and models sharing them:
+// 4 rows * 36 = 144 spots, each model draws every 3rd one (instance_count = 48 in main.cpp)
+const int ROW_SPOTS = 36;
 const int NUM_MODELS = 3;
 
 // this is the best way that seemed easier, but basically, just a map of how tall the bases should be at...
-const float BASE_Y[10] = float[10](13.0, 11.0, 9.0, 7.0, 6.0, 6.0, 7.0, 7.0, 6.0, 4.0);
+const float BASE_Y[10] = float[10](13.0, 10.0, 9.0, 7.0, 6.0, 6.0, 7.0, 7.0, 6.0, 4.0);
 
 // random number in 0..1 for this spot; k picks a different number for the same spot
 float rand(int spot, float k)
