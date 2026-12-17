@@ -246,18 +246,9 @@ public:
 
         //// Glass building
         {
-            //// Far background skyline: scale 1/3 makes it ~35 tall, ~16 wide (x), ~11 deep (z).
-            //// The model's origin is a corner (x 0..48, z -34..0 before scaling), so
-            //// x = -8 centers it left-right and z = -180 puts it at z -191..-180, far past
-            //// the terrain's back edge (z = -50), straight ahead of the starting camera.
-            //// The hills at the terrain's back edge hide the bottom of it. The base is raised to
-            //// y = 5 (floating, but hidden behind the hills) so most of the building shows.
-            //// If a gap shows under it, lower this; if too little shows, raise it.
-            //// Needs the far clip plane raised (see Toggle_Next_Frame): its far top corner
-            //// is ~205 units from the camera.
-            const float scale = 1.0f / 3.0f;
+            const float scale = 0.85 / 3.0;
             Matrix4f building_t;
-            building_t << scale, 0, 0, -8,
+            building_t << scale, 0, 0, -3,
                           0, scale, 0, 5,
                           0, 0, scale, -180,
                           0, 0, 0, 1;
@@ -275,7 +266,66 @@ public:
             auto glass = Add_Obj_Mesh_Object("obj/glass_building_glass.obj");
             glass->Set_Model_Matrix(building_t);
             glass->Set_Ka(Vector3f(0.15, 0.28, 0.42));   // pane color = ka + 0.35 * kd in glass.frag
-            glass->Set_Kd(Vector3f(0.5, 0.6, 0.9));
+            glass->Set_Kd(Vector3f(0.5, 0.6, 0.8));
+            glass->Set_Ks(Vector3f(0.1, 0.1, 0.1));     // no sun glint (glass.frag scales it by ks)
+            glass->Set_Shininess(512);
+            glass->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("glass"));   // reflects the skybox
+        }
+
+        // Glass building 2
+        {
+            const float scale = 1.0;
+            Matrix4f building_t;
+            building_t << -scale, 0, 0, -15,
+                          0, scale, 0, 0,
+                          0, 0, -scale, -250,
+                          0, 0, 0, 1;
+
+            //// frame: structure, trim and bas
+            auto frame = Add_Obj_Mesh_Object("obj/cylinder_building_body.obj");
+            frame->Set_Model_Matrix(building_t);
+            frame->Set_Ka(Vector3f(0.1, 0.1, 0.1));
+            frame->Set_Kd(Vector3f(0.7, 0.7, 0.72));
+            frame->Set_Ks(Vector3f(0.3, 0.3, 0.3));
+            frame->Set_Shininess(16);
+            frame->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("basic"));
+
+            //// glass: window panes
+            auto glass = Add_Obj_Mesh_Object("obj/cylinder_building_windows.obj");
+            glass->Set_Model_Matrix(building_t);
+            glass->Set_Ka(Vector3f(0.15, 0.28, 0.42));   // pane color = ka + 0.35 * kd in glass.frag
+            glass->Set_Kd(Vector3f(0.3, 0.4, 0.9));
+            glass->Set_Ks(Vector3f(0.1, 0.1, 0.1));     // no sun glint (glass.frag scales it by ks)
+            glass->Set_Shininess(512);
+            glass->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("glass"));   // reflects the skybox
+        }
+
+        // Glass building 3 
+
+        {
+            const float scale = 0.5;
+            const float angle = -45.0f * 3.14159265f / 180.0f;
+            const float c = scale * cos(angle), s = scale * sin(angle);
+            Matrix4f building_t;
+            building_t << c, 0, s, 20,
+                          0, scale, 0, 0,
+                          -s, 0, c, -220,
+                          0, 0, 0, 1;
+
+            //// frame: structure, trim and bas
+            auto frame = Add_Obj_Mesh_Object("obj/glass_building_tilted_frame.obj");
+            frame->Set_Model_Matrix(building_t);
+            frame->Set_Ka(Vector3f(0.1, 0.1, 0.1));
+            frame->Set_Kd(Vector3f(0.7, 0.7, 0.72));
+            frame->Set_Ks(Vector3f(0.3, 0.3, 0.3));
+            frame->Set_Shininess(16);
+            frame->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("basic"));
+
+            //// glass: window panes
+            auto glass = Add_Obj_Mesh_Object("obj/glass_building_tilted_glass.obj");
+            glass->Set_Model_Matrix(building_t);
+            glass->Set_Ka(Vector3f(0.15, 0.28, 0.42));   // pane color = ka + 0.35 * kd in glass.frag
+            glass->Set_Kd(Vector3f(0.5, 0.6, 0.8));
             glass->Set_Ks(Vector3f(0.1, 0.1, 0.1));     // no sun glint (glass.frag scales it by ks)
             glass->Set_Shininess(512);
             glass->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("glass"));   // reflects the skybox

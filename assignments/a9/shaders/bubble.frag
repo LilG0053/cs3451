@@ -314,9 +314,10 @@ vec3 sky(vec3 d)
 vec3 traceScene(Ray r)
 {
     Hit h = hitTerrain(r);
+    float boost = 1.2;
     if (h.t > 0.0)
-        return shadeTerrain(h, r.ori);
-    return sky(r.dir);
+        return boost * shadeTerrain(h, r.ori);
+    return boost * sky(r.dir);
 }
 
 //// Fresnel approximation
@@ -346,7 +347,7 @@ vec3 filmColor(float d, float cosT)
 {
     const vec3 wavelength = vec3(550.0, 500.0, 475.0);     // red, green, blue (nm)
     vec3 phase = 4.0 * 3.14159265 * N_FILM * d * cosT / wavelength;
-    vec3 interference = 0.5 - 0.5 * cos(phase);            // 0 = cancels, 1 = adds up
+    vec3 interference = 0.8 - 0.5 * cos(phase);            // 0 = cancels, 1 = adds up
     return 1. * interference;                             // average 1: tint, not darken
 }
 
