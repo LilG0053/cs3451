@@ -440,18 +440,12 @@ public:
                 bubble->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("bubble"));
             };
 
-            //// the two hand-placed bubbles
-            add_bubble(3, 2, -2, 1);
-            add_bubble(-1, 1, -5, 1);
-
-            //// a random smattering around them (fixed seed: same layout every run)
-            //// Kept within 18 units of the center, where the hills stay below y ~ 0.8
-            //// (they get taller further out), and at least y = 2 so even the biggest
-            //// bubble (radius 0.9) floats above the ground instead of sinking into it.
-            std::mt19937 rng(3451);
-            std::uniform_real_distribution<float> angle_dist(0.0f, 6.2831853f);
-            std::uniform_real_distribution<float> dist_dist(3.0f, 18.0f);
-            std::uniform_real_distribution<float> height_dist(2.0f, 8.0f);
+            //// a random smattering in a wedge in front of the camera; y >= 1.8 keeps
+            //// the biggest bubble (radius 0.9) above the hills (y < ~0.8 out here)
+            std::mt19937 rng(3651);
+            std::uniform_real_distribution<float> angle_dist(-2.3f, -0.84f);
+            std::uniform_real_distribution<float> dist_dist(4.0f, 14.0f);
+            std::uniform_real_distribution<float> height_dist(-1.0f, 4.0f);
             std::uniform_real_distribution<float> radius_dist(0.25f, 0.9f);
 
             const int num_bubbles = 14;
