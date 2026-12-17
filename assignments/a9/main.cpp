@@ -80,6 +80,7 @@ public:
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/buzz_color.png", "buzz_color");
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/clownfish.png", "clownfish");
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/bluetang.png", "bluetang");
+        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/butterflyfish.png", "butterflyfish");
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/grass.png", "grass");
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/cloudwide.png", "cloudwide");
 
@@ -423,23 +424,19 @@ public:
                 sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("billboard"));
             };
 
-            //// the two hand-placed fish
-            add_fish("clownfish", 0, 0, 2.5, 1, false);
-            add_fish("bluetang",  1, 0, 2.5, 1, false);
 
-            //// a random school around them (fixed seed: same layout every run)
-            //// Same safe area as the bubbles: within 18 units of the center the hills
-            //// stay below y ~ 0.8, so fish starting at y = 1.5 never sit inside a hill.
-            std::mt19937 rng(1151);
-            std::uniform_real_distribution<float> angle_dist(0.0f, 6.2831853f);
-            std::uniform_real_distribution<float> dist_dist(3.0f, 18.0f);
-            std::uniform_real_distribution<float> height_dist(1.5f, 7.0f);
+            //// a random school 
+            std::mt19937 rng(677);
+            std::uniform_real_distribution<float> angle_dist(-2.3f, -0.84f);
+            std::uniform_real_distribution<float> dist_dist(4.0f, 10.0f);
+            std::uniform_real_distribution<float> height_dist(-2.0f, 3.0f);
             std::uniform_real_distribution<float> size_dist(0.6f, 1.4f);
             std::bernoulli_distribution flip_dist(0.5);
 
-            const int num_fish = 16;
+            const int num_fish = 10;
             for (int i = 0; i < num_fish; i++) {
-                const char* tex = (i % 2 == 0) ? "clownfish" : "bluetang";
+                const char* fish_tex[] = { "clownfish", "bluetang", "butterflyfish" };
+                const char* tex = fish_tex[i % 3];
                 float a = angle_dist(rng);
                 float d = dist_dist(rng);
                 add_fish(tex, d * std::cos(a), height_dist(rng), d * std::sin(a), size_dist(rng), flip_dist(rng));
@@ -465,18 +462,12 @@ public:
                 bubble->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("bubble"));
             };
 
-            //// the two hand-placed bubbles
-            add_bubble(3, 2, -2, 1);
-            add_bubble(-1, 1, -5, 1);
-
-            //// a random smattering around them (fixed seed: same layout every run)
-            //// Kept within 18 units of the center, where the hills stay below y ~ 0.8
-            //// (they get taller further out), and at least y = 2 so even the biggest
-            //// bubble (radius 0.9) floats above the ground instead of sinking into it.
-            std::mt19937 rng(3451);
-            std::uniform_real_distribution<float> angle_dist(0.0f, 6.2831853f);
-            std::uniform_real_distribution<float> dist_dist(3.0f, 18.0f);
-            std::uniform_real_distribution<float> height_dist(2.0f, 8.0f);
+            //// a random smattering in a wedge in front of the camera; y >= 1.8 keeps
+            //// the biggest bubble (radius 0.9) above the hills (y < ~0.8 out here)
+            std::mt19937 rng(3651);
+            std::uniform_real_distribution<float> angle_dist(-2.3f, -0.84f);
+            std::uniform_real_distribution<float> dist_dist(4.0f, 14.0f);
+            std::uniform_real_distribution<float> height_dist(-1.0f, 4.0f);
             std::uniform_real_distribution<float> radius_dist(0.25f, 0.9f);
 
             const int num_bubbles = 14;
