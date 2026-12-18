@@ -383,7 +383,7 @@ public:
         }
         */
 
-        //// Clouds: camera-facing billboards (sqad.obj quad) with cloudwide.png, far behind the building.
+        //// Clouds
         {
             auto add_cloud = [&](const std::string& tex_name, float aspect, float x, float y, float z, float width) { // this was a attempt to have amny clouds, but one is enough! so we are good to keep this
                 auto cloud = Add_Obj_Mesh_Object("obj/sqad.obj");
@@ -403,11 +403,7 @@ public:
             add_cloud("cloudwide", 8000.f / 2248.f, 0.f, 0.f, -340.f, 360.f);   // wide base along the horizon
         }
 
-        //// Here we show an example of adding a billboard particle with a star shape using alpha blending
-        //// The billboard is rendered with its texture and is always facing the camera.
-        //// This example will be useful if you plan to implement a CPU-based particle system.
-        //// Fish: camera-facing billboards (sqad.obj quad) with a fish texture.
-        //// flip = true mirrors the quad so the fish faces the other way.
+        //// Fish
         {
             auto add_fish = [&](const std::string& tex_name, float x, float y, float z, float size, bool flip) {
                 auto sqad = Add_Obj_Mesh_Object("obj/sqad.obj");
@@ -443,9 +439,7 @@ public:
             }
         }
 
-        //// Bubbles: each one is a unit sphere mesh, moved and scaled by its model matrix.
-        //// bubble.frag reads the center and radius from that matrix, so only
-        //// translation + uniform scale are allowed here.
+        //// Bubbles
         {
             auto add_bubble = [&](float x, float y, float z, float radius) {
                 auto bubble = Add_Obj_Mesh_Object("obj/sphere.obj");

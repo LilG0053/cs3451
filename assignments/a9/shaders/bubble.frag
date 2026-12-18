@@ -220,12 +220,10 @@ bool belowTerrain(vec3 p)
     return onTerrain(p.xz) && terrainHeight(p.xz) > p.y;
 }
 
-/////////////////////////////////////////////////////
 //// Ray-terrain intersection
 //// 1. Intersect the two planes to find the stretch of the ray that is inside the slab
 //// 2. March along that stretch until a sample is under the ground
 //// 3. Binary search between the last point above and the first point below
-/////////////////////////////////////////////////////
 Hit hitTerrain(const Ray r)
 {
     //// Step 1: where does the ray enter and leave the slab?
@@ -271,13 +269,13 @@ Hit hitTerrain(const Ray r)
     return noHit;                               // went through the slab without touching ground
 }
 
-// Terrain material: MUST match the Set_Ka/Kd/Ks/Shininess calls on the terrain in main.cpp
+// Terrain material
 const vec3  TERRAIN_KA = vec3(0.1);
 const vec3  TERRAIN_KD = vec3(0.9);
 const vec3  TERRAIN_KS = vec3(0.01);
 const float TERRAIN_SHININESS = 128.0;
 
-// Same look as shading_terrain() in terrain.frag. e = where the ray came from.
+// Same look as shading_terrain() in terrain.frag
 vec3 shadeTerrain(Hit h, vec3 e)
 {
     light li = lt[0];
@@ -308,9 +306,7 @@ vec3 sky(vec3 d)
     return clamp(mix(vec3(gray), color, saturation), 0.0, 1.0);
 }
 
-/////////////////////////////////////////////////////
 //// What a ray leaving the bubble sees: the terrain if it hits it, otherwise the sky
-/////////////////////////////////////////////////////
 vec3 traceScene(Ray r)
 {
     Hit h = hitTerrain(r);
@@ -321,10 +317,6 @@ vec3 traceScene(Ray r)
 }
 
 //// Fresnel approximation
-//// I: unit incident direction, N: unit normal facing against I
-//// n1: index the ray travels in, n2: index it enters
-//// Returns the fraction of light reflected (the rest is transmitted)
-/////////////////////////////////////////////////////
 float fresnel(vec3 I, vec3 N, float n1, float n2)
 {
     float cosI = clamp(-dot(I, N), 0.0, 1.0);
@@ -340,15 +332,13 @@ float fresnel(vec3 I, vec3 N, float n1, float n2)
     return r0 + (1.0 - r0) * pow(1.0 - c, 5.0);
 }
 
-/////////////////////////////////////////////////////
 //// Thin-film interference: how strongly the film reflects each color
-/////////////////////////////////////////////////////
 vec3 filmColor(float d, float cosT)
 {
-    const vec3 wavelength = vec3(550.0, 500.0, 475.0);     // red, green, blue (nm)
+    const vec3 wavelength = vec3(550.0, 500.0, 475.0);     // red, green, blue (nm) ish
     vec3 phase = 4.0 * 3.14159265 * N_FILM * d * cosT / wavelength;
-    vec3 interference = 0.8 - 0.5 * cos(phase);            // 0 = cancels, 1 = adds up
-    return 1. * interference;                             // average 1: tint, not darken
+    vec3 interference = 0.8 - 0.5 * cos(phase);
+    return interference;
 }
 
 void main()
@@ -356,12 +346,11 @@ void main()
     //// Primary ray: from the eye through this pixel's point on the proxy mesh
     Ray primaryRay = Ray(position.xyz, normalize(vtx_position - position.xyz));
 
-    //// Only shade with the near half of the mesh. The far half covers the same pixels,
-    //// and drawing both would blend the bubble on twice (the darker disc).
+    //// Only shade with the near half of the mesh.
     if (dot(vtx_position - sph_center, primaryRay.dir) > 0.0)
         discard;
 
-    //// Ray-sphere intersection with the true (analytic) sphere
+    //// Ray-sphere intersection
     Sphere s = Sphere(sph_center, sph_radius, 1);
     Hit hit = hitSphere(primaryRay, s);
     if (hit.t < 0.0)
@@ -370,28 +359,22 @@ void main()
     vec3 I = primaryRay.dir;                        // incident direction
     vec3 N = hit.normal;                            // outward normal, faces against I
 
-    //// How much light the film reflects (kr) vs lets through (kt)
-    //// A thin film has two surfaces, so it reflects about twice what one surface does
+
     float F  = fresnel(I, N, N_AIR, N_FILM);
     float kr = 2.0 * F / (1.0 + F);
     float kt = 1.0 - kr;
 
-    //// Light that goes through a thin film comes out going the SAME direction
-    //// (it bends in, then bends back out), so there is no refraction to trace:
-    //// the see-through part is just the real scene behind the bubble, drawn by blending.
-
     //// Film thickness at this spot: thin at the top, thick at the bottom,
     //// plus slowly swirling noise so the colors move like a real bubble
-    vec3 local = (hit.p - sph_center) / sph_radius;            // -1..1 on the sphere
+    vec3 local = (hit.p - sph_center) / sph_radius; 
 
-    //// Per-bubble random numbers: hash the bubble's center, so every bubble gets
-    //// its own (but steady) values. hash2() returns two numbers in -1..1.
+    //// Per-bubble random numbers: hash the bubble's center
     vec2 seed  = hash2(sph_center.xz + 0.37 * sph_center.y);
     vec2 seed2 = hash2(seed * 17.0 + 3.1);
 
     vec2 noiseOffset = 50.0 * seed;                 // a different patch of noise per bubble
-    float swirlSpeed = 0.10 + 0.08 * seed2.x;       // some bubbles swirl faster
-    vec2 swirlDir = normalize(vec2(seed2.y, 1.0));  // and in slightly different directions
+    float swirlSpeed = 0.10 + 0.08 * seed2.x;
+    vec2 swirlDir = normalize(vec2(seed2.y, 1.0));
 
     float swirl = noiseOctave(local.xz * 2.0 + noiseOffset + swirlDir * iTime * swirlSpeed + local.y, 3);
     float d = mix(FILM_THICK_BOTTOM, FILM_THICK_TOP, local.y * 0.5 + 0.5) + 150.0 * swirl;
@@ -399,13 +382,8 @@ void main()
     float cosI = max(dot(-I, N), 0.0);
     float cosT = sqrt(1.0 - (1.0 - cosI * cosI) / (N_FILM * N_FILM));  // angle inside the film
 
-    //// Reflection: what the mirror direction sees, tinted by the film colors
     vec3 R = reflect(I, N);
-    //= Split the film effect into two parts:
-    ////   strength = how much it reflects overall (cancelling = weaker reflection)
-    //=   tint     = which colors it reflects (the rainbow), with brightness taken out
-    //// Weak reflection must make the bubble MORE SEE-THROUGH, not darker,
-    //// so strength goes into alpha and only the tint goes into the color.
+    //= Split the film effect into two parts, strength and tint
     vec3 film = filmColor(d, cosT);
     float filmStrength = dot(film, vec3(1.0 / 3.0));
     vec3 filmTint = film / max(filmStrength, 0.001);
