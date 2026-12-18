@@ -29,8 +29,7 @@ out vec2 vtx_uv;
 out vec3 vtx_canopy_normal;
 flat out float vtx_leaf_rand;
 
-// Wind sway: the top bends, the base stays put. Trunk and leaves use this same shader, so the leaves stay attached to the branches.
-const float SWAY_FRACTION = 0.016; // sway at the very top, as a fraction of the tree's height
+const float SWAY_FRACTION = 0.016; // sway at the very top, basically as a fraction of the tree's height
 const float SWAY_SPEED = 0.8;
 
 // row of trees actually being formed, parameters are very straighforward
@@ -44,15 +43,15 @@ const float ROW_GAP = 16; // no trees within this x of the building's center lin
 const float JITTER_X = 2.0;
 const float JITTER_Z = 2.5;
 
-// spots per row (x from -84 to 84, ROW_SPACING apart) and models sharing them:
-// 4 rows * 36 = 144 spots, each model draws every 3rd one (instance_count = 48 in main.cpp)
+// spots per row (x from -84 to 84, ROW_SPACING apart)
+// 4 rows * 36 = 144 spots, with each third spot being the same tree (since three trees)
 const int ROW_SPOTS = 36;
 const int NUM_MODELS = 3;
 
 // this is the best way that seemed easier, but basically, just a map of how tall the bases should be at...
 const float BASE_Y[10] = float[10](13.0, 10.0, 9.0, 7.0, 6.0, 6.0, 7.0, 7.0, 6.0, 4.0);
 
-// random number in 0..1 for this spot; k picks a different number for the same spot
+// random number in 0 - 1 for this spot, scuffed hash function but good enough
 float rand(int spot, float k)
 {
     return fract(sin(float(spot) * 12.9898 + k * 78.233 + ROW_SEED) * 43758.5453);
@@ -67,6 +66,8 @@ void main() {
     float x0 = -ROW_HALF_W + float(row % 2) * 0.5 * ROW_SPACING + float(col) * ROW_SPACING; // every other row fills the gaps of its neighbors
     float x = x0 + JITTER_X * (rand(spot, 1.0) * 2.0 - 1.0);
     float z = ROW_Z + (0.5 * float(ROW_COUNT - 1) - float(row)) * ROW_DEPTH + JITTER_Z * (rand(spot, 2.0) * 2.0 - 1.0);
+
+
     float tree_height = mix(6.5, 10.5, rand(spot, 3.0));
     float angle = rand(spot, 4.0) * 6.2831853;
 
@@ -75,17 +76,20 @@ void main() {
     float frac = base - float(i);
     float y = BASE_Y[i] * (1.0 - frac) + BASE_Y[i + 1] * frac;
 
+
     float scale = tree_height / ks.x;
     if (abs(x) < ROW_GAP || x0 > ROW_HALF_W) scale = 0.0; // keep the building's view clear, maybe we don't? building is very short rn so
 
     float c = cos(angle) * scale, s = sin(angle) * scale;
-    mat4 m = mat4( c,   0.0,   -s,  0.0, // columns
+    mat4 m = mat4( c, 0.0, -s, 0.0,
                    0.0, scale, 0.0, 0.0,
-                   s,   0.0,   c,   0.0,
-                   x,   y,     z,   1.0);
+                   s, 0.0, c, 0.0,
+                   x, y, z, 1.0);
 
     vec3 p = pos.xyz;
     float height = ks.x;
+
+    // wind bending
     float bend = pow(clamp(p.y / height, 0.0, 1.0), 2.0);
     float phase = float(spot) * 1.7;
     float sway = SWAY_FRACTION * height;
@@ -94,7 +98,7 @@ void main() {
 
     vec4 worldPos = m * vec4(p, 1.);
     vtx_normal = normalize(mat3(m) * normal.xyz);
-    vtx_canopy_normal = normalize(mat3(m) * ((pos.xyz - ka) / (kd * kd)));
+    vtx_canopy_normal = normalize(mat3(m) * ((pos.xyz - ka) / kd));
     vtx_model_position = pos.xyz;
     vtx_position = worldPos.xyz;
     vtx_uv = uv.xy;

@@ -339,22 +339,25 @@ public:
         {
             // The numbers for sizes were measured from the .obj files; re-measure if a tree is re-exported or a new one was made, I am a blender novice so idrk how else to do this
             auto load_tree_model = [&](const std::string& name, int index, Vector3f center, Vector3f half_size, float height, float lowest_leaf) {
+
+
                 auto trunk = Add_Obj_Mesh_Object("obj/" + name + ".obj");
                 trunk->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("tree_bark"));
                 auto leaves = Add_Obj_Mesh_Object("obj/" + name + "leaves.obj");
                 leaves->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("tree_leaves"));
 
-                // tree.vert places the trees; ka/kd/ks carry this model's numbers to it
+                // tree.vert places the trees; ka/kd/ks carry this tree's numbers to it!
                 for (auto part : { trunk, leaves }) {
                     part->Set_Ka(center);
                     part->Set_Kd(half_size);
                     part->Set_Ks(Vector3f(height, lowest_leaf, (float)index));
-                    part->instance_count = 48;   // 144 spots in the row / 3 models (see tree.vert)
+                    part->instance_count = 48; // 144 spots in the row / 3 models (see tree.vert)
                 }
             };
 
             // The models, each picked the same amt. of times
-            load_tree_model("5", 0, Vector3f(0.18f, 17.47f, 0.03f),  Vector3f(9.96f, 14.27f, 9.21f), 31.74f, 3.20f);   // tall black tupelo
+            // manual adjusting to what I think looks good, took trial and error.
+            load_tree_model("5", 0, Vector3f(0.18f, 17.47f, 0.03f),  Vector3f(9.96f, 14.27f, 9.21f), 31.74f, 3.20f);
             load_tree_model("2", 1, Vector3f(0.04f,  7.87f, -0.08f), Vector3f(3.72f,  4.47f, 3.83f), 12.34f, 3.40f);
             load_tree_model("1", 2, Vector3f(-0.11f, 6.70f, 0.17f),  Vector3f(5.79f,  5.33f, 5.64f), 12.03f, 1.37f);
         }

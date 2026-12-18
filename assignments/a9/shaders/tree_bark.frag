@@ -49,10 +49,10 @@ void main()
     float diffuse = max((dot(n, l) + WRAP) / (1.0 + WRAP), 0.0);
 
     //// Sky light (same as basic.frag)
-    const vec3 SKY_LIGHT    = vec3(0.45, 0.55, 0.70);
+    const vec3 SKY_LIGHT = vec3(0.45, 0.55, 0.70);
     const vec3 GROUND_LIGHT = vec3(0.20, 0.28, 0.12);
     vec3 sky_light = mix(GROUND_LIGHT, SKY_LIGHT, n.y * 0.5 + 0.5);
 
-    vec3 color = BARK * (lt[0].amb.rgb + lt[0].dif.rgb * diffuse + 0.3 * sky_light);   // 0.3: about as bright as before
+    vec3 color = BARK * (lt[0].amb.rgb + lt[0].dif.rgb * diffuse + 0.3 * sky_light);
     frag_color = vec4(color, 1.0);
 }
