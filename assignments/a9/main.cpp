@@ -97,6 +97,36 @@ public:
         opengl_window->Add_Light(Vector3f(-10, 50, 25), Vector3f(0.2, 0.2, 0.2), Vector3f(1, 1, 1), Vector3f(0.8, 0.8, 0.8));
         //opengl_window->Add_Light(Vector3f(0, 0, -5), Vector3f(0.1, 0.1, 0.1), Vector3f(0.9, 0.9, 0.9), Vector3f(0.5, 0.5, 0.5));
         //opengl_window->Add_Light(Vector3f(-5, 1, 3), Vector3f(0.1, 0.1, 0.1), Vector3f(0.9, 0.9, 0.9), Vector3f(0.5, 0.5, 0.5));
+
+        //// Add the background / environment
+        //// Here we provide you with four default options to create the background of your scene:
+        //// (1) Gradient color (like A1 and A2; if you want a simple background, use this one)
+        //// (2) Programmable Canvas (like A7 and A8; if you consider implementing noise or particles for the background, use this one)
+        //// (3) Sky box (cubemap; if you want to load six background images for a skybox, use this one)
+        //// (4) Sky sphere (if you want to implement a sky sphere, enlarge the size of the sphere to make it colver the entire scene and update its shaders for texture colors)
+        //// By default, Option (2) (Buzz stars) is turned on, and all the other three are commented out.
+        
+        //// Background Option (1): Gradient color
+        /*
+        {
+            auto bg = Add_Interactive_Object<OpenGLBackground>();
+            bg->Set_Color(OpenGLColor(0.1f, 0.1f, 0.1f, 1.f), OpenGLColor(0.3f, 0.1f, .1f, 1.f));
+            bg->Initialize();
+        }
+        */
+
+        //// Background Option (2): Programmable Canvas
+        //// By default, we load a GT buzz + a number of stars
+        // {
+        //     bgEffect = Add_Interactive_Object<OpenGLBgEffect>();
+        //     bgEffect->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("stars"));
+        //     bgEffect->Add_Texture("tex_buzz", OpenGLTextureLibrary::Get_Texture("buzz_color")); // bgEffect can also Add_Texture
+        //     bgEffect->Initialize();
+        // }
+        
+        //// Background Option (3): Sky box
+        //// Here we provide a default implementation of a sky box; customize it for your own sky box
+
         {
             // from https://www.humus.name/index.php?page=Textures
             const std::vector<std::string> cubemap_files{
@@ -113,6 +143,65 @@ public:
             skybox->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("skybox"));
             skybox->Initialize();
         }
+
+        //// Background Option (4): Sky sphere
+        //// Here we provide a default implementation of a textured sphere; customize it for your own sky sphere
+        /*
+        {
+            //// create object by reading an obj mesh
+            auto sphere = Add_Obj_Mesh_Object("obj/sphere.obj");
+
+            //// set object's transform
+            Matrix4f t;
+            t << 1, 0, 0, -1.5,
+                0, 1, 0, -1,
+                0, 0, 1, 0.5,
+                0, 0, 0, 1;
+            sphere->Set_Model_Matrix(t);
+
+            //// set object's material
+            sphere->Set_Ka(Vector3f(0.1, 0.1, 0.1));
+            sphere->Set_Kd(Vector3f(0.7, 0.7, 0.7));
+            sphere->Set_Ks(Vector3f(2, 2, 2));
+            sphere->Set_Shininess(128);
+
+            //// bind texture to object
+            sphere->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("sphere_color"));
+            sphere->Add_Texture("tex_normal", OpenGLTextureLibrary::Get_Texture("sphere_normal"));
+
+            //// bind shader to object
+            sphere->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("basic"));
+        }
+        */
+
+        //// Here we load a bunny object with the basic shader to show how to add an object into the scene
+        /*
+        {
+            //// create object by reading an obj mesh
+            auto bunny = Add_Obj_Mesh_Object("obj/bunny.obj");
+
+            //// set object's transform
+            Matrix4f t;
+            t << 1, 0, 0, 1.5,
+                0, 1, 0, 0,
+                0, 0, 1, 0,
+                0, 0, 0, 1;
+            bunny->Set_Model_Matrix(t);
+
+            //// set object's material
+            bunny->Set_Ka(Vector3f(0.1, 0.1, 0.1));
+            bunny->Set_Kd(Vector3f(0.7, 0.7, 0.7));
+            bunny->Set_Ks(Vector3f(2, 2, 2));
+            bunny->Set_Shininess(128);
+
+            //// bind texture to object
+            bunny->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("bunny_color"));
+            bunny->Add_Texture("tex_normal", OpenGLTextureLibrary::Get_Texture("bunny_normal"));
+
+            //// bind shader to object
+            bunny->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("basic"));
+        }
+        */
 
         //// Here we show an example of adding a mesh with noise-terrain (A6)
         {
@@ -270,8 +359,31 @@ public:
             load_tree_model("1", 2, Vector3f(-0.11f, 6.70f, 0.17f),  Vector3f(5.79f,  5.33f, 5.64f), 12.03f, 1.37f);
         }
 
+        //// Here we show an example of adding a transparent object with alpha blending
+        //// This example will be useful if you implement objects such as tree leaves, grass blades, flower pedals, etc.
+        //// Alpha blending will be turned on automatically if your texture has the alpha channel
+        /*
+        {
+            //// create object by reading an obj mesh
+            auto sqad = Add_Obj_Mesh_Object("obj/sqad.obj");
 
-        //// Clouds
+            //// set object's transform
+            Matrix4f t;
+            t << 1, 0, 0, -0.5,
+                0, 1, 0, 0,
+                0, 0, 1, 1.5,
+                0, 0, 0, 1;
+            sqad->Set_Model_Matrix(t);
+
+            //// bind texture to object
+            sqad->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("window_color"));
+
+            //// bind shader to object
+            sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("blend"));
+        }
+        */
+
+        //// Clouds: camera-facing billboards with cloudwide.png, far behind the building
         {
             auto add_cloud = [&](const std::string& tex_name, float aspect, float x, float y, float z, float width) { // this was a attempt to have amny clouds, but one is enough! so we are good to keep this
                 auto cloud = Add_Obj_Mesh_Object("obj/sqad.obj");
@@ -291,7 +403,11 @@ public:
             add_cloud("cloudwide", 8000.f / 2248.f, 0.f, 0.f, -340.f, 360.f);   // wide base along the horizon
         }
 
-        //// Fish
+        //// Here we show an example of adding a billboard particle with a star shape using alpha blending
+        //// The billboard is rendered with its texture and is always facing the camera.
+        //// This example will be useful if you plan to implement a CPU-based particle system.
+        //// Fish: camera-facing billboards (sqad.obj quad) with a fish texture.
+        //// flip = true mirrors the quad so the fish faces the other way.
         {
             auto add_fish = [&](const std::string& tex_name, float x, float y, float z, float size, bool flip) {
                 auto sqad = Add_Obj_Mesh_Object("obj/sqad.obj");
@@ -327,7 +443,9 @@ public:
             }
         }
 
-        //// Bubbles
+        //// Bubbles: each one is a unit sphere mesh, moved and scaled by its model matrix.
+        //// bubble.frag reads the center and radius from that matrix, so only
+        //// translation + uniform scale are allowed here.
         {
             auto add_bubble = [&](float x, float y, float z, float radius) {
                 auto bubble = Add_Obj_Mesh_Object("obj/sphere.obj");
@@ -359,6 +477,71 @@ public:
                 add_bubble(d * std::cos(a), height_dist(rng), d * std::sin(a), radius_dist(rng));
             }
         }
+
+
+        /*
+        {
+            //// create object by reading an obj mesh
+            auto sqad = Add_Obj_Mesh_Object("obj/sqad.obj");
+
+            //// set object's transform
+            Matrix4f t;
+            t << 1, 0, 0, -1,
+                 0, 1, 0, 0,
+                 0, 0, 1, 2.5,
+                 0, 0, 0, 1;
+            sqad->Set_Model_Matrix(t);
+
+            //// bind texture to object
+            sqad->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("grass"));
+
+            //// bind shader to object
+            sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("billboard"));
+        }
+        */
+        //// Here we show an example of shading (ray-tracing) a sphere with environment mapping
+        /*
+        {
+            //// create object by reading an obj mesh
+            auto sphere2 = Add_Obj_Mesh_Object("obj/sphere.obj");
+
+            //// set object's transform
+            Matrix4f t;
+            t << .6, 0, 0, 0,
+                0, .6, 0, -.5,
+                0, 0, .6, 1,
+                0, 0, 0, 1;
+            sphere2->Set_Model_Matrix(t);
+
+            //// bind shader to object
+            sphere2->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("environment")); // bind shader to object
+        }
+        */
+
+        //// Here we create a mesh object with two triangle specified using a vertex array and a triangle array.
+        //// This is an example showing how to create a mesh object without reading an .obj file. 
+        //// If you are creating your own L-system, you may use this function to visualize your mesh.
+        /*
+        {
+            std::vector<Vector3> vertices = { Vector3(0.5, 0, 0), Vector3(1, 0, 0), Vector3(1, 1, 0), Vector3(0, 1, 0) };
+            std::vector<Vector3i> elements = { Vector3i(0, 1, 2), Vector3i(0, 2, 3) };
+            auto obj = Add_Tri_Mesh_Object(vertices, elements);
+            // ! you can also set uvs 
+            obj->mesh.Uvs() = { Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1) };
+
+            Matrix4f t;
+            t << 1, 0, 0, -0.5,
+                0, 1, 0, -1.5,
+                0, 0, 1, 0,
+                0, 0, 0, 1;
+
+            obj->Set_Model_Matrix(t);
+
+            obj->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("buzz_color"));
+
+            obj->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("basic"));
+        }
+        */
 
         //// This for-loop updates the rendering model for each object on the list
         for (auto &mesh_obj : mesh_object_array){
